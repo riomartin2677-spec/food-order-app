@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>College Food Order</title>
+    <style>
+        body {
+    font-family: 'Segoe UI', sans-serif;
+    background: #f1f3f6;
+    margin: 0;
+}
+
+h1 {
+    background: #ff4d4d;
+    color: white;
+    padding: 15px;
+    margin: 0;
+}
+h2 {
+    margin-top: 20px;
+    color: #333;
+}
+
+.menu {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 20px;
+    padding: 20px;
+}
+
+.item {
+    background: white;
+    padding: 15px;
+    border-radius: 15px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    text-align: center;
+}
+
+button {
+    background: #28a745;
+    color: white;
+    border: none;
+    padding: 10px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #218838;
+}
+
+#cart, #orders, #adminOrders {
+    list-style: none;
+    padding: 10px;
+}
+
+li {
+    background: white;
+    margin: 10px;
+    padding: 10px;
+    border-radius: 8px;
+}
+    </style>
+</head>
+<body>
+<div id="loginPage">
+    <h2>🔐 Login</h2>
+
+    <input type="text" id="username" placeholder="Enter Username"><br><br>
+
+    <select id="role">
+        <option value="student">Student</option>
+        <option value="admin">Admin</option>
+    </select><br><br>
+
+    <button onclick="login()">Login</button>
+</div>
+<div id="app" style="display:none;">
+    <!-- Your entire website code (menu, cart, admin panel) goes here -->
+</div>
+<h1>🍔 College Cafeteria</h1>
+
+<div class="menu">
+    <div class="item">
+        <h3>Burger</h3>
+        <p>₹50</p>
+       <button onclick="addToCart('Burger', 50)">➕ Add</button>
+    </div>
+
+    <div class="item">
+        <h3>Samosa</h3>
+        <p>₹20</p>
+        <button onclick="addToCart('Samosa', 20)">Add</button>
+    </div>
+
+    <div class="item">
+        <h3>Pizza</h3>
+        <p>₹100</p>
+        <button onclick="addToCart('Pizza', 100)">Add</button>
+    </div>
+</div>
+
+<h2>🛒 Cart</h2>
+<ul id="cart"></ul>
+
+<h3 id="total">Total: ₹0</h3>
+<button onclick="placeOrder()">✅ Place Order</button>
+
+<h2>📋 Order History</h2>
+<ul id="orders"></ul>
+<h2>👨‍🍳 Admin Panel</h2>
+<ul id="adminOrders"></ul>
+
+
+<script>
+let cart = {};
+let total = 0;
+
+function addToCart(item, price) {
+    if (cart[item]) {
+        cart[item].qty += 1;
+    } else {
+        cart[item] = { price: price, qty: 1 };
+    }
+
+    updateCart();
+}
+
+function updateCart() {
+    let cartList = document.getElementById("cart");
+    cartList.innerHTML = "";
+
+    total = 0;
+
+    for (let item in cart) {
+        let li = document.createElement("li");
+
+        let qty = cart[item].qty;
+        let price = cart[item].price;
+        let itemTotal = qty * price;
+
+        total += itemTotal;
+
+        li.innerText = item + " x" + qty + " = ₹" + itemTotal;
+
+        // Remove button
+        let btn = document.createElement("button");
+        btn.innerText = "❌";
+        btn.onclick = function () {
+            removeItem(item);
+        };
+
+        li.appendChild(btn);
+        cartList.appendChild(li);
+    }
+
+    document.getElementById("total").innerText = "Total: ₹" + total;
+}
+function removeItem(item) {
+    delete cart[item];
+    updateCart();
+}
+
+function placeOrder() {
+    if (cart.length === 0) {
+        alert("Cart is empty!");
+        return;
+    }
+
+    alert("✅ Order Placed Successfully!");
+
+    // Clear cart
+    cart = [];
+    total = 0;
+
+    updateCart();
+}
+
+   function placeOrder() {
+    if (Object.keys(cart).length === 0) {
+        alert("Cart is empty!");
+        return;
+    }
+
+    let order = {
+        id: Math.floor(Math.random() * 10000),
+        items: cart,
+        total: total,
+        status: "Preparing"
+    };
+
+    fetch("https://food-backend.onrender.com/order", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(order)
+    })
+    .then(res => res.json())
+    .then(data => {
+        alert("✅ Order sent to canteen!");
+
+        cart = {};
+        total = 0;
+        updateCart();
+    })
+    .catch(err => {
+        alert("❌ Error connecting to server");
+        console.error(err);
+    });
+}
+    
+function saveOrder(order) {
+    let orders = JSON.parse(localStorage.getItem("orders")) || [];
+    orders.push(order);
+    localStorage.setItem("orders", JSON.stringify(orders));
+
+    displayOrders();
+}
+
+function displayOrders() {
+    let orders = JSON.parse(localStorage.getItem("orders")) || [];
+    let orderList = document.getElementById("orders");
+
+    orderList.innerHTML = "";
+
+    orders.forEach(o => {
+        let li = document.createElement("li");
+        li.innerText = "Order #" + o.id + " - ₹" + o.total;
+        orderList.appendChild(li);
+    });
+}
+
+// Load orders when page opens
+window.onload = displayOrders;
+function displayAdminOrders() {
+    let orders = JSON.parse(localStorage.getItem("orders")) || [];
+    let adminList = document.getElementById("adminOrders");
+
+    adminList.innerHTML = "";
+
+    orders.forEach((o, index) => {
+        let li = document.createElement("li");
+
+        li.innerText = "Order #" + o.id + " - ₹" + o.total + " - " + o.status;
+
+        // Ready button
+        let btn = document.createElement("button");
+        btn.innerText = "Mark Ready";
+        btn.onclick = function () {
+            markReady(index);
+        };
+
+        li.appendChild(btn);
+        adminList.appendChild(li);
+    });
+}
+function markReady(index) {
+    let orders = JSON.parse(localStorage.getItem("orders")) || [];
+
+    orders[index].status = "Ready";
+
+    localStorage.setItem("orders", JSON.stringify(orders));
+
+    displayAdminOrders();
+    displayOrders();
+}
+window.onload = function() {
+    displayOrders();
+    displayAdminOrders();
+};
+function login() {
+    let user = document.getElementById("username").value;
+    let role = document.getElementById("role").value;
+
+    if (user === "") {
+        alert("Enter username");
+        return;
+    }
+
+    localStorage.setItem("user", user);
+    localStorage.setItem("role", role);
+
+    showApp();
+}
+function showApp() {
+    let role = localStorage.getItem("role");
+
+    document.getElementById("loginPage").style.display = "none";
+    document.getElementById("app").style.display = "block";
+
+    if (role === "admin") {
+        document.getElementById("adminOrders").style.display = "block";
+    } else {
+        document.getElementById("adminOrders").style.display = "none";
+    }
+}
+window.onload = function() {
+    if (localStorage.getItem("user")) {
+        showApp();
+    }
+
+    displayOrders();
+    displayAdminOrders();
+};
+
+
+</script>
+
+</body>
+</html>
